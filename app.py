@@ -31,8 +31,8 @@ h1 {padding-bottom: 0; letter-spacing: 0.08em;}
 
 
 # ------------------------------------------------------------------ storage
-@st.cache_resource
 def get_store():
+    """Built on every run, so a change to the app's secrets takes effect without a reboot."""
     try:
         gh = dict(st.secrets.get("github", {}))
     except Exception:
@@ -143,15 +143,16 @@ with tab_log:
     notes = c3.text_input("Notes (optional)", placeholder="Where, which putter, how it felt")
 
     start = "1" if game.vdefault == 1 else str(game.vdefault)
-    st.markdown(f"**{game.value_label} at each station.** Every station starts at {start}. Change the ones that differ.")
-    grid = pd.DataFrame({"Distance": list(game.distances),
+    where = "station" if game.unit == "ft" else game.unit.lower()
+    st.markdown(f"**{game.value_label} at each {where}.** Every {where} starts at {start}. Change the ones that differ.")
+    grid = pd.DataFrame({game.axis_name: list(game.distances),
                          **{label: [game.vdefault] * len(game.distances) for label, _ in game.series}})
     left, right = st.columns([2, 3])
     with left:
         edited = st.data_editor(
             grid, key=f"grid_{game.id}_{version}", hide_index=True, width="stretch",
             height=35 * (len(game.distances) + 1) + 3, num_rows="fixed",
-            column_config={"Distance": st.column_config.NumberColumn(disabled=True, format="%d ft"),
+            column_config={game.axis_name: st.column_config.NumberColumn(disabled=True, format=game.axis_format),
                            **{label: st.column_config.NumberColumn(
                                game.value_label if len(game.series) == 1 else label,
                                min_value=game.vmin, max_value=game.vmax, step=1, required=True)
@@ -160,7 +161,7 @@ with tab_log:
     for _, r in edited.iterrows():
         for label, prefix in game.series:
             v = r[label]
-            values[f"{prefix}{int(r['Distance'])}"] = None if pd.isna(v) else int(v)
+            values[f"{prefix}{int(r[game.axis_name])}"] = None if pd.isna(v) else int(v)
     complete = all(v is not None and game.vmin <= v <= game.vmax for v in values.values())
     score = core.score_of(game, values) if complete else None
     ex, ex_label, ex_max = core.extra(game, pd.DataFrame([values])) if complete else (None, None, None)
@@ -238,7 +239,7 @@ with tab_progress:
         left, right = st.columns(2, gap="medium")
         with left:
             h, ctl = st.columns([1, 1])
-            h.markdown("**By distance**")
+            h.markdown(f"**By {game.axis_name.lower()}**")
             view = ctl.radio("Show", [f"Avg {game.value_label.split(' (')[0].lower()}", game.rate_label],
                              horizontal=True, label_visibility="collapsed")
             recent_n = min(10, len(p))
@@ -247,8 +248,13 @@ with tab_progress:
                             key="stations", config=CHART)
             st.caption(f"Solid: last {recent_n} rounds. Dotted: all rounds.")
         with right:
-            st.markdown("**By hole**" if game.group_by == "series" else "**Points by distance**")
-            st.plotly_chart(plots.group_figure(game, p, axis), key="groups", config=CHART)
+            if game.group_by is None:
+                ex, ex_label, ex_max = core.extra(game, p)
+                st.markdown(f"**{ex_label} by round**")
+                st.plotly_chart(plots.extra_figure(game, p, ex, ex_label, ex_max, axis), key="groups", config=CHART)
+            else:
+                st.markdown("**By hole**" if game.group_by == "series" else "**Points by distance**")
+                st.plotly_chart(plots.group_figure(game, p, axis), key="groups", config=CHART)
             st.caption("Each round, with the last 5 average as a line.")
 
         st.markdown("**Every station, round by round**")

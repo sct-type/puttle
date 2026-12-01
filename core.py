@@ -110,6 +110,9 @@ def extra(game, p):
     first_putt_feet: feet holed on the first putt. makes: balls made.
     Returns (series, label, maximum).
     """
+    if game.extra == "clean":
+        s = sum((p[c] == 1).astype(int) for c in game.stations)
+        return s, "Clean sections", len(game.stations)
     if game.extra == "first_putt_feet":
         s = sum((p[c] == 1) * game.distance(c) for c in game.stations)
         return s, "First-putt feet", sum(game.distance(c) for c in game.stations)
@@ -151,6 +154,8 @@ def group_totals(game, p):
     Returns a list of (label, series, perfect for that group).
     """
     groups = []
+    if game.group_by is None:
+        return groups
     if game.group_by == "series":
         for label, prefix in game.series:
             cols = [f"{prefix}{d}" for d in game.distances]

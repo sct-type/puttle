@@ -109,13 +109,13 @@ def station_figure(game, recent, overall, recent_n, show_rate=False):
                             marker=dict(color=color, size=8 if dash == "solid" else 6,
                                         symbol="circle" if dash == "solid" else "circle-open"),
                             customdata=sub["Rounds"],
-                            hovertemplate=f"{series}, %{{x}} ft ({label})<br>"
+                            hovertemplate=f"{series}, {game.place('%{x}')} ({label})<br>"
                                           + ("%{y:.0f}%" if show_rate else "%{y:.2f}") + "<br>%{customdata} rounds<extra></extra>")
     if show_rate:
-        _layout(fig, 340, "Distance (ft)", f"{game.rate_label} (%)")
+        _layout(fig, 340, game.axis_title, f"{game.rate_label} (%)")
         fig.update_yaxes(range=[0, 105], ticksuffix="%")
     else:
-        _layout(fig, 340, "Distance (ft)", f"Average {game.value_label.lower()}")
+        _layout(fig, 340, game.axis_title, f"Average {game.value_label.lower()}")
         fig.add_hline(y=game.vmin if game.lower_is_better else game.vmax, line=REF)
     fig.update_xaxes(tickvals=list(game.distances))
     return fig
@@ -138,6 +138,22 @@ def group_figure(game, p, axis="Session"):
     if len(perfects) == 1:
         fig.add_hline(y=perfects.pop(), line=REF, annotation_text="Perfect", annotation_position="bottom right")
     _layout(fig, 340, "Round" if axis == "Session" else "Date", f"Score ({_direction(game)})")
+    _round_axis(fig, p, axis)
+    return fig
+
+
+def extra_figure(game, p, series, label, maximum, axis="Session"):
+    """The second headline number each round (e.g. clean sections), with a last-5 average."""
+    x = _x(p, axis)
+    fig = go.Figure()
+    fig.add_scatter(x=x, y=series, mode="markers", name="Round", marker=dict(color=SESSION_COLOR, size=8),
+                    hovertemplate=f"{label}: %{{y:.0f}} of {maximum}<extra></extra>")
+    if len(p) > 1:
+        fig.add_scatter(x=x, y=core.trailing(series, 5), mode="lines", name="Last 5 avg",
+                        line=dict(color=BLUE, width=2), hovertemplate="Last 5 avg %{y:.1f}<extra></extra>")
+    fig.add_hline(maximum, line=REF, annotation_text=f"Perfect {maximum}", annotation_position="bottom right")
+    _layout(fig, 340, "Round" if axis == "Session" else "Date", f"{label} (higher is better)")
+    fig.update_yaxes(range=[-0.3, maximum + 0.5])
     _round_axis(fig, p, axis)
     return fig
 

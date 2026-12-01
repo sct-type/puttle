@@ -12,7 +12,9 @@ Pick the game in the sidebar. Each game keeps its own scores.
 
 **Outdoor 200.** Four balls each from 5, 10, 15 and 20 feet. Every make scores its distance in feet. Perfect is 200, and 100 is a good round. Higher is better.
 
-To add a game, add a `Game` to `GAMES` in `games.py`. A game is a grid with one row per distance and one column per hole (or a single "Made" column). It also sets what you enter at each station, its limits, whether a station scores 1 or its distance, and whether lower or higher is better.
+**Hallway maze.** One loop of the office hallway maze: 8 straight sections. In each section, count your strokes plus 1 penalty stroke every time the ball hits a wall. Perfect is 8. Lower is better.
+
+To add a game, add a `Game` to `GAMES` in `games.py`. A game is a grid with one row per distance (or numbered section) and one column per hole (or a single column). It also sets what you enter at each station, its limits, whether a station scores 1 or its distance, and whether lower or higher is better.
 
 ## Logging a round
 
