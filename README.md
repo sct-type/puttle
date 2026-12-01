@@ -52,13 +52,15 @@ A hosted copy with no token is read-only.
 
 ## Who is who
 
-On your laptop, pick your name from the list. Spell it the same way every time, because the name is how rounds are tied to a player.
+The name box starts empty on every visit, so each player picks their own name and a round never lands on whoever played last. The Save button shows the name it will save under.
 
-On the hosted app, make the app private in its sharing settings and invite each player by email. Then add a `[players]` table to the app's Secrets with one line per email:
+Give each player a personal link with their name on the end, like `https://puttle.streamlit.app/?me=Ella`. Opened from that link, the app fills in the name and locks it. Bookmark it, or add it to the phone's home screen. Use the name exactly as it appears in the scores.
+
+On the hosted app, make the app private in its sharing settings and invite each player by email, so only invited people can open it. If Streamlit passes the signed-in email to the app, a `[players]` table in the app's Secrets maps emails to names in the same way:
 
 ```toml
 [players]
 "steve@example.com" = "Steve Thompson"
 ```
 
-A signed-in player's name is filled in and locked, and they can delete only their own rounds. Anyone whose email is not in the table picks a name from the list.
+A player whose name is fixed, by link or by sign-in, can delete only their own rounds. Every save is also a commit in the GitHub repo, so a round logged by mistake can always be found and fixed.

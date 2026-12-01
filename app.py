@@ -64,7 +64,8 @@ def signed_in_player():
     return players.get(email.strip().lower()) if email and email != "test@example.com" else None
 
 
-me = signed_in_player()
+# A personal link like ...streamlit.app/?me=Ella also fixes the name, so nobody logs for someone else by mistake.
+me = signed_in_player() or (st.query_params.get("me") or "").strip() or None
 if me:
     st.session_state.setdefault("player", me)
 
@@ -130,11 +131,12 @@ with tab_log:
     c1, c2, c3 = st.columns([2, 1, 3])
     if me:
         who = me
-        c1.text_input("Name", value=me, disabled=True, help="Set by your sign-in.")
+        c1.text_input("Name", value=me, disabled=True, help="Set by your personal link or sign-in.")
     else:
+        # No default: everyone picks their own name each visit, so a round never lands on whoever played last.
         options = sorted(set(names) | set(all_names), key=str.lower) + [NEW_PLAYER]
-        current = st.session_state.get("player")
-        who = c1.selectbox("Name", options, index=options.index(current) if current in options else len(options) - 1)
+        who = c1.selectbox("Name", options, index=None, placeholder="Pick your name",
+                           key="who") or ""
         if who == NEW_PLAYER:
             who = c1.text_input("New player name").strip()
     played = c2.date_input("Date", value=datetime.now(TZ).date(), format="MM/DD/YYYY")
@@ -173,13 +175,13 @@ with tab_log:
         if who in names and score is not None:
             p = core.player(df, who)
             st.caption(f"{who}: best {core.best(game, p['Score']):.0f}, last 5 average {p['Score'].tail(5).mean():.1f}.")
-        save_clicked = st.button("Save round", type="primary", disabled=store.kind == "read-only", width="stretch")
+        save_clicked = st.button(f"Save round as {who}" if who else "Save round", type="primary", disabled=store.kind == "read-only", width="stretch")
         if store.kind == "read-only":
             st.caption(store.describe())
 
     if save_clicked:
         if not who:
-            st.error("Enter a name.")
+            st.error("Pick your name first.")
         elif not complete:
             st.error(f"Every station needs a value from {game.vmin} to {game.vmax}.")
         else:
